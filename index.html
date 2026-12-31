@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Our Little World — Sumerpur Chowk &amp; Home</title>
+<title>Daksh and Kittu's Mini World</title>
 <style>
 :root {
   --gold: #f7d894;
@@ -450,14 +450,58 @@ button.danger:hover { background: rgba(165, 42, 56, 0.94); }
   #prompt { bottom: 196px; max-width: 92vw; white-space: normal; font-size: 12px; padding: 10px 14px; }
   #rideHud { bottom: 72px; padding: 8px 10px; gap: 6px; }
 }
+
+#wishBanner {
+  position: fixed;
+  top: 74px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-8px);
+  padding: 10px 18px;
+  max-width: min(92vw, 440px);
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #fff6df;
+  background: rgba(34, 19, 38, 0.88);
+  border: 1px solid rgba(247, 216, 148, 0.55);
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 22px rgba(255, 196, 96, 0.25);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  z-index: 32;
+}
+#wishBanner.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+#wishBanner b {
+  color: var(--gold);
+  font-weight: 600;
+}
+button#lanternBtn {
+  display: none;
+  border-color: rgba(255, 196, 98, 0.65);
+  background: linear-gradient(135deg, rgba(168, 92, 34, 0.88), rgba(112, 48, 28, 0.9));
+  color: #fff3d1;
+}
+button#lanternBtn:hover {
+  border-color: var(--gold);
+  background: linear-gradient(135deg, rgba(196, 112, 42, 0.94), rgba(136, 58, 32, 0.94));
+}
+@media (max-width: 760px), (pointer: coarse) {
+  #wishBanner { top: 118px; font-size: 11.5px; padding: 8px 14px; }
+}
 </style>
 </head>
 <body>
 <div id="game"></div>
+<div id="wishBanner"></div>
 
 <div id="top" class="panel">
-  <h1>OUR LITTLE WORLD</h1>
-  <p>Sumerpur City Rd Chowk · Market &amp; Home</p>
+  <h1>DAKSH &amp; KITTU'S MINI WORLD</h1>
   <span id="memoryBadge">0 / 15 photos placed</span>
 </div>
 
@@ -469,6 +513,8 @@ button.danger:hover { background: rgba(165, 42, 56, 0.94); }
   <button id="galleryBtn">Gallery</button>
   <button id="wheelBtn">Ferris Wheel</button>
   <button id="rideBtn" class="primary">Ride + Video</button>
+  <button id="lanternBtn" title="Release a glowing wish lantern (L)">Sky Lantern</button>
+  <button id="sparklerBtn" title="Toggle handheld golden sparklers (K)">Sparklers: On</button>
   <button id="soundBtn" title="Toggle soft sound effects">Sound: On</button>
 </div>
 
@@ -476,12 +522,12 @@ button.danger:hover { background: rgba(165, 42, 56, 0.94); }
   <b>MOVE</b> WASD / Arrow Keys<br>
   <b>LOOK</b> Drag Mouse · <b>ZOOM</b> Scroll<br>
   <b>JUMP</b> Spacebar<br>
-  <b>VIEW PHOTO</b> Near frame + <b>E</b><br><b>RIDE + VIDEO</b> Near wheel + <b>R</b>
+  <b>VIEW PHOTO</b> Near frame + <b>E</b><br><b>RIDE + VIDEO</b> Near wheel + <b>R</b><br><b>SKY LANTERN</b> <b>L</b> · <b>SPARKLERS</b> <b>K</b>
 </div>
 
 <div id="zoneHint" class="panel">
-  <strong id="zoneName">Sumerpur Main Chowk</strong>
-  <span id="zoneDesc">Explore City Rd main around Gandhi Chowk, walk down the lane to Her Home, or visit the Memory Gallery.</span>
+  <strong id="zoneName">Daksh and Kittu's Mini World</strong>
+  <span id="zoneDesc">Walk together, visit the Memory House for wish lanterns, or ride the Ferris Wheel under the stars.</span>
 </div>
 
 <div id="touchPad">
@@ -1947,8 +1993,8 @@ button.danger:hover { background: rgba(165, 42, 56, 0.94); }
 
   // 4 Scenic Outdoor Frames around Sumerpur Chowk & Her Home
   makeFrame({ x: -10.2, y: 1.9, z: -10.5, rotY: 0.45, locationName: 'Outside Her Home', outdoor: true, parent: scene });
-  makeFrame({ x: -6.2, y: 1.9, z: 6.8, rotY: 0.55, locationName: 'City Rd Chowk Corner', outdoor: true, parent: scene });
-  makeFrame({ x: 6.8, y: 1.9, z: 6.2, rotY: -0.55, locationName: 'Market Lane View', outdoor: true, parent: scene });
+  makeFrame({ x: -6.2, y: 1.9, z: 6.8, rotY: 0.55, locationName: 'Town Square Corner', outdoor: true, parent: scene });
+  makeFrame({ x: 6.8, y: 1.9, z: 6.2, rotY: -0.55, locationName: 'Evening Lane View', outdoor: true, parent: scene });
   makeFrame({ x: 6.2, y: 1.9, z: -14.5, rotY: -0.45, locationName: 'Near Ferris Wheel', outdoor: true, parent: scene });
 
   function applyImageToFrame(frame, dataUrl, title, persist = true) {
@@ -2144,6 +2190,7 @@ button.danger:hover { background: rgba(165, 42, 56, 0.94); }
   let replaceTargetIndex = -1;
   let isRiding = false;
   let nearWheel = false;
+  let nearMemoryHouse = false;
   let rideVideoUrl = null;
   let rideExpanded = false;
   const rideGondola = gondolas[0];
@@ -2194,7 +2241,7 @@ button.danger:hover { background: rgba(165, 42, 56, 0.94); }
     const descEl = document.getElementById('zoneDesc');
     if (isInsideGallery(pos)) {
       nameEl.textContent = 'Kidee and Jeko World';
-      descEl.textContent = 'Walk up to any framed photo and press E to view, rename, or replace it.';
+      descEl.textContent = 'Walk up to any framed photo and press E to view it — or tap Sky Lantern to release a wish!';
     } else if (Math.hypot(pos.x - HX, pos.z - (HZ + 4.5)) < 8.5) {
       nameEl.textContent = 'Her Home · Balcony Lane';
       descEl.textContent = 'Look up at the blue ॐ tile balcony, maroon iron gate, and studded jali doorway.';
@@ -2208,13 +2255,13 @@ button.danger:hover { background: rgba(165, 42, 56, 0.94); }
       nameEl.textContent = 'Coffee Villa · Café & Restro';
       descEl.textContent = 'The glowing night café with the yellow-and-black balloon arch.';
     } else if (Math.hypot(pos.x, pos.z) < 9.5) {
-      nameEl.textContent = 'Sumerpur Gandhi Chowk';
-      descEl.textContent = 'City Rd main roundabout with the statue pedestal, flower pots, and market shops.';
+      nameEl.textContent = "Daksh and Kittu's Mini World";
+      descEl.textContent = 'Walk around the glowing square together, visit the Memory House, or ride the Ferris Wheel.';
     } else if (Math.hypot(pos.x - wheelCenter.x, pos.z - wheelCenter.z) < 10) {
       nameEl.textContent = 'Mela Ferris Wheel';
-      descEl.textContent = 'Enjoy the festive evening Ferris wheel glowing behind the market.';
+      descEl.textContent = 'Hop on together and watch your Sky Cinema video under the shooting stars.';
     } else {
-      nameEl.textContent = 'Sumerpur Market Street';
+      nameEl.textContent = "Daksh and Kittu's Mini World";
       descEl.textContent = 'Visit Super 9 Cafe, Coffee Villa, Her Home, My Home, and the fairy-lit chowk.';
     }
   }
@@ -2300,6 +2347,8 @@ button.danger:hover { background: rgba(165, 42, 56, 0.94); }
     keys[e.code] = true;
     if (e.code === 'Space') e.preventDefault();
     if (e.code === 'KeyE' && activeFrame && !modalOpen && !managerOpen && !isRiding) openFrameModal(activeFrame.index);
+    if (e.code === 'KeyL' && !modalOpen && !managerOpen && nearMemoryHouse) releaseWishLantern();
+    if (e.code === 'KeyK' && !modalOpen && !managerOpen) toggleSparklers();
     if (e.code === 'KeyR' && !modalOpen && !managerOpen) {
       if (isRiding) exitFerrisRide();
       else if (nearWheel) enterFerrisRide();
@@ -2398,7 +2447,7 @@ button.danger:hover { background: rgba(165, 42, 56, 0.94); }
     player.root.position.set(0, 0.04, 11.2);
     companion.root.position.set(1.5, 0.04, 12.2);
     yaw = 0; pitch = 0.22;
-    showToast('Welcome to Sumerpur Gandhi Chowk (City Rd main).');
+    showToast("Welcome to Daksh and Kittu's Mini World!");
   });
 
   document.getElementById('homeBtn').addEventListener('click', () => {
@@ -2472,7 +2521,7 @@ button.danger:hover { background: rgba(165, 42, 56, 0.94); }
       ridePlayBtn.textContent = 'Pause';
     }
     playChime(523.25, 783.99, 0.3);
-    showToast('Enjoy the ride together above Sumerpur! Press Esc to exit.');
+    showToast("Enjoy the ride together in Daksh and Kittu's Mini World! Press Esc to exit.");
   }
 
   function exitFerrisRide() {
@@ -2569,6 +2618,394 @@ button.danger:hover { background: rgba(165, 42, 56, 0.94); }
     }
   })();
 
+  /* =========================================================
+     15B. NEW YEAR'S EVE MAGIC:
+          - Interactive Floating Wish Sky Lanterns
+          - Handheld Golden Sparklers for Both Characters
+          - Shooting Stars Across the Twilight Sky
+  ========================================================= */
+  const NEW_YEAR_WISHES = [
+    "hum humesha khus rahe",
+    "Ek dusre ki respect kare",
+    "humesha sath rahe",
+    "humare har ek dream pura ho",
+    "humara career bahot acha buid ho",
+    "hume health issues ho vo jaldi thik ho",
+    "Daksh humesha aise tang karre kittu ko",
+    "humari family humesha khus rahe",
+    "humari mummy's ko koi kabhi problem na ho",
+    "humari trip succesfull hojaye",
+    "hum ek dusre se humesha pyar karte rahe or humesha sb thik rahe humara"
+  ];
+
+  // --- Wish Banner Helper ---
+  let wishTimer = null;
+  let wishIndex = 0;
+  const wishBanner = document.getElementById('wishBanner');
+  function showWishBanner(htmlText) {
+    wishBanner.innerHTML = htmlText;
+    wishBanner.classList.add('show');
+    if (wishTimer) clearTimeout(wishTimer);
+    wishTimer = setTimeout(() => wishBanner.classList.remove('show'), 4600);
+  }
+
+  // --- 1. Floating Wish Sky Lanterns ---
+  const lanterns = [];
+  const MAX_LANTERNS = 28;
+  const lanternBodyGeo = new THREE.CylinderGeometry(0.22, 0.16, 0.44, 10, 1, false);
+  const lanternRimGeo = new THREE.TorusGeometry(0.16, 0.018, 6, 12);
+  const lanternFlameGeo = new THREE.SphereGeometry(0.065, 8, 8);
+  const lanternFlameMat = new THREE.MeshBasicMaterial({ color: 0xfff3b8 });
+  const lanternRimMat = new THREE.MeshStandardMaterial({ color: 0x7c3b1c, roughness: 0.7 });
+
+  function makeLanternHaloTex() {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const g = c.getContext('2d');
+    const grad = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+    grad.addColorStop(0, 'rgba(255, 224, 140, 0.95)');
+    grad.addColorStop(0.35, 'rgba(255, 162, 68, 0.42)');
+    grad.addColorStop(1, 'rgba(255, 120, 30, 0.0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 128);
+    const tex = new THREE.CanvasTexture(c);
+    setTextureSRGB(tex);
+    return tex;
+  }
+  const lanternHaloTex = makeLanternHaloTex();
+
+  function createLanternMesh(scale = 1.0) {
+    const group = new THREE.Group();
+    const shade = [0xffb454, 0xff9f45, 0xffcb74, 0xff8c5a][Math.floor(Math.random() * 4)];
+    const paperMat = new THREE.MeshBasicMaterial({
+      color: shade,
+      transparent: true,
+      opacity: 0.92,
+      fog: false
+    });
+    const body = new THREE.Mesh(lanternBodyGeo, paperMat);
+    group.add(body);
+
+    const rim = new THREE.Mesh(lanternRimGeo, lanternRimMat);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = -0.22;
+    group.add(rim);
+
+    const flame = new THREE.Mesh(lanternFlameGeo, lanternFlameMat);
+    flame.position.y = -0.15;
+    group.add(flame);
+
+    const haloMat = new THREE.SpriteMaterial({
+      map: lanternHaloTex,
+      transparent: true,
+      opacity: 0.72,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false
+    });
+    const halo = new THREE.Sprite(haloMat);
+    halo.scale.set(1.9, 1.9, 1);
+    group.add(halo);
+
+    group.scale.setScalar(scale);
+    scene.add(group);
+    return { group, paperMat, haloMat, flame };
+  }
+
+  function spawnLanternAt(x, y, z, scale = 1.0, ambient = false) {
+    if (lanterns.length >= MAX_LANTERNS) {
+      const oldest = lanterns.shift();
+      scene.remove(oldest.group);
+      oldest.paperMat.dispose();
+      oldest.haloMat.dispose();
+    }
+    const obj = createLanternMesh(scale);
+    obj.group.position.set(x, y, z);
+    lanterns.push({
+      ...obj,
+      baseX: x,
+      baseZ: z,
+      riseSpeed: ambient ? (0.28 + Math.random() * 0.25) : (0.95 + Math.random() * 0.35),
+      swayAmp: 0.45 + Math.random() * 0.55,
+      swayFreq: 0.6 + Math.random() * 0.6,
+      phase: Math.random() * Math.PI * 2,
+      driftX: (Math.random() - 0.5) * 0.28,
+      driftZ: -0.18 - Math.random() * 0.25,
+      maxY: 36 + Math.random() * 14,
+      ambient
+    });
+  }
+
+  // Pre-seed 8 glowing ambient wish lanterns high over Sumerpur on load
+  for (let i = 0; i < 8; i++) {
+    const lx = (Math.random() - 0.5) * 44;
+    const ly = 11 + Math.random() * 18;
+    const lz = -8 - Math.random() * 34;
+    spawnLanternAt(lx, ly, lz, 0.9 + Math.random() * 0.35, true);
+  }
+
+  function releaseWishLantern() {
+    ensureAudio();
+    const midX = (player.root.position.x + companion.root.position.x) * 0.5;
+    const midZ = (player.root.position.z + companion.root.position.z) * 0.5;
+    const startY = Math.max(player.root.position.y, companion.root.position.y) + 2.1;
+    spawnLanternAt(midX, startY, midZ, 1.12, false);
+    const wish = NEW_YEAR_WISHES[wishIndex % NEW_YEAR_WISHES.length];
+    wishIndex++;
+    showWishBanner(`<b>Wish Lantern #${wishIndex}</b><br>${wish}`);
+    playChime(587.33, 880.0, 0.42);
+  }
+
+  document.getElementById('lanternBtn').addEventListener('click', releaseWishLantern);
+
+  // --- 2. Handheld Golden Sparklers for Both Characters ---
+  let sparklersEnabled = true;
+  function attachSparkler(char) {
+    const stick = new THREE.Group();
+    // Placed at bottom of rightArm local space (hand position)
+    stick.position.set(0, -0.44, 0.08);
+    stick.rotation.x = -0.95; // gently angled forward and slightly up
+
+    const wire = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.011, 0.011, 0.46, 6),
+      new THREE.MeshStandardMaterial({ color: 0x3b3532, metalness: 0.7, roughness: 0.4 })
+    );
+    wire.position.y = 0.23;
+    stick.add(wire);
+
+    const tip = new THREE.Mesh(
+      new THREE.SphereGeometry(0.042, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xfff6c2 })
+    );
+    tip.position.y = 0.47;
+    stick.add(tip);
+
+    const tipGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: lanternHaloTex,
+      color: 0xffd270,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false
+    }));
+    tipGlow.position.y = 0.47;
+    tipGlow.scale.set(0.75, 0.75, 1);
+    stick.add(tipGlow);
+
+    char.rightArm.add(stick);
+    return { stick, tip, tipGlow };
+  }
+
+  const playerSparkler = attachSparkler(player);
+  const compSparkler = attachSparkler(companion);
+
+  // Lightweight pooled spark particles emitted from both sparkler tips
+  const MAX_SPARKS = 240;
+  const sparkPosArr = new Float32Array(MAX_SPARKS * 3);
+  const sparkColArr = new Float32Array(MAX_SPARKS * 3);
+  const sparkData = [];
+  for (let i = 0; i < MAX_SPARKS; i++) {
+    sparkPosArr[i * 3 + 1] = -999; // hidden below ground initially
+    sparkData.push({ vx: 0, vy: 0, vz: 0, life: 0, maxLife: 0.5 });
+  }
+  const sparkGeo = new THREE.BufferGeometry();
+  sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPosArr, 3));
+  sparkGeo.setAttribute('color', new THREE.BufferAttribute(sparkColArr, 3));
+  const sparkMat = new THREE.PointsMaterial({
+    size: 0.14,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.95,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    fog: false
+  });
+  const sparkPoints = new THREE.Points(sparkGeo, sparkMat);
+  sparkPoints.frustumCulled = false;
+  scene.add(sparkPoints);
+
+  let sparkCursor = 0;
+  const sparkTipTmp = new THREE.Vector3();
+  function emitSparkFrom(tipObj, count) {
+    tipObj.getWorldPosition(sparkTipTmp);
+    for (let k = 0; k < count; k++) {
+      const i = sparkCursor;
+      sparkCursor = (sparkCursor + 1) % MAX_SPARKS;
+      const d = sparkData[i];
+      sparkPosArr[i * 3] = sparkTipTmp.x + (Math.random() - 0.5) * 0.04;
+      sparkPosArr[i * 3 + 1] = sparkTipTmp.y + (Math.random() - 0.5) * 0.04;
+      sparkPosArr[i * 3 + 2] = sparkTipTmp.z + (Math.random() - 0.5) * 0.04;
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 0.65 + Math.random() * 1.45;
+      d.vx = Math.cos(ang) * spd;
+      d.vy = 0.55 + Math.random() * 1.35;
+      d.vz = Math.sin(ang) * spd;
+      d.maxLife = 0.28 + Math.random() * 0.34;
+      d.life = d.maxLife;
+      // Warm white-gold spark colors
+      sparkColArr[i * 3] = 1.0;
+      sparkColArr[i * 3 + 1] = 0.78 + Math.random() * 0.22;
+      sparkColArr[i * 3 + 2] = 0.28 + Math.random() * 0.45;
+    }
+  }
+
+  function toggleSparklers() {
+    sparklersEnabled = !sparklersEnabled;
+    playerSparkler.stick.visible = sparklersEnabled;
+    compSparkler.stick.visible = sparklersEnabled;
+    document.getElementById('sparklerBtn').textContent = `Sparklers: ${sparklersEnabled ? 'On' : 'Off'}`;
+    if (sparklersEnabled) {
+      playChime(659.25, 987.77, 0.22);
+    }
+  }
+  document.getElementById('sparklerBtn').addEventListener('click', toggleSparklers);
+
+  // --- 3. Shooting Stars Across the Twilight Sky ---
+  const shootingStars = [];
+  let nextShootDelay = 2.0;
+
+  function spawnShootingStar() {
+    const startX = -38 + Math.random() * 52;
+    const startY = 26 + Math.random() * 16;
+    const startZ = -48 - Math.random() * 18;
+    const tailLen = 6.5 + Math.random() * 4.5;
+
+    const linePos = new Float32Array([0, 0, 0, -tailLen, tailLen * 0.45, 0]);
+    const lineCol = new Float32Array([1.0, 0.96, 0.85, 0.2, 0.22, 0.38]);
+    const lineGeo = new THREE.BufferGeometry();
+    lineGeo.setAttribute('position', new THREE.BufferAttribute(linePos, 3));
+    lineGeo.setAttribute('color', new THREE.BufferAttribute(lineCol, 3));
+    const lineMat = new THREE.LineBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false
+    });
+    const line = new THREE.Line(lineGeo, lineMat);
+    const head = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: lanternHaloTex,
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false
+    }));
+    head.scale.set(1.5, 1.5, 1);
+
+    const group = new THREE.Group();
+    group.add(line);
+    group.add(head);
+    group.position.set(startX, startY, startZ);
+    scene.add(group);
+
+    shootingStars.push({
+      group,
+      lineGeo,
+      lineMat,
+      headMat: head.material,
+      vx: 24 + Math.random() * 12,
+      vy: -(10.5 + Math.random() * 5.0),
+      vz: 1.5,
+      life: 0,
+      maxLife: 1.25 + Math.random() * 0.55
+    });
+  }
+
+  const lanternBtnEl = document.getElementById('lanternBtn');
+  function updateNewYearEffects(dt, elapsed) {
+    const pPos = player.root.position;
+    nearMemoryHouse = !isRiding && (isInsideGallery(pPos) || Math.hypot(pPos.x - RX, pPos.z - (RZ + 5.5)) < 12.5);
+    lanternBtnEl.style.display = nearMemoryHouse ? 'inline-flex' : 'none';
+    // Update rising sky lanterns
+    for (let i = 0; i < lanterns.length; i++) {
+      const l = lanterns[i];
+      l.group.position.y += l.riseSpeed * dt;
+      l.baseX += l.driftX * dt;
+      l.baseZ += l.driftZ * dt;
+      l.group.position.x = l.baseX + Math.sin(elapsed * l.swayFreq + l.phase) * l.swayAmp;
+      l.group.position.z = l.baseZ + Math.cos(elapsed * l.swayFreq * 0.8 + l.phase) * (l.swayAmp * 0.6);
+      const flicker = 0.82 + Math.sin(elapsed * 9.5 + l.phase) * 0.12;
+      l.haloMat.opacity = 0.64 * flicker;
+      l.flame.scale.setScalar(flicker);
+      // Recycle ambient lanterns smoothly when they drift high into the stars
+      if (l.group.position.y > l.maxY) {
+        if (l.ambient) {
+          l.group.position.y = 8 + Math.random() * 4;
+          l.baseX = (Math.random() - 0.5) * 44;
+          l.baseZ = -10 - Math.random() * 34;
+        } else {
+          l.group.position.y = 10 + Math.random() * 3;
+          l.baseX = (Math.random() - 0.5) * 32;
+          l.baseZ = -12 - Math.random() * 28;
+          l.ambient = true;
+          l.riseSpeed = 0.3 + Math.random() * 0.2;
+        }
+      }
+    }
+
+    // Update handheld golden sparklers
+    if (sparklersEnabled && !modalOpen && !managerOpen) {
+      const glowPulse = 0.68 + Math.random() * 0.32;
+      playerSparkler.tipGlow.scale.set(glowPulse, glowPulse, 1);
+      compSparkler.tipGlow.scale.set(glowPulse * 0.96, glowPulse * 0.96, 1);
+      emitSparkFrom(playerSparkler.tip, 2);
+      emitSparkFrom(compSparkler.tip, 2);
+    }
+    let anyChanged = false;
+    for (let i = 0; i < MAX_SPARKS; i++) {
+      const d = sparkData[i];
+      if (d.life > 0) {
+        d.life -= dt;
+        anyChanged = true;
+        if (d.life <= 0) {
+          sparkPosArr[i * 3 + 1] = -999;
+        } else {
+          d.vy -= 4.2 * dt; // soft gravity droop
+          sparkPosArr[i * 3] += d.vx * dt;
+          sparkPosArr[i * 3 + 1] += d.vy * dt;
+          sparkPosArr[i * 3 + 2] += d.vz * dt;
+          const fade = d.life / d.maxLife;
+          sparkColArr[i * 3] = fade;
+          sparkColArr[i * 3 + 1] = fade * 0.82;
+          sparkColArr[i * 3 + 2] = fade * 0.34;
+        }
+      }
+    }
+    if (anyChanged) {
+      sparkGeo.attributes.position.needsUpdate = true;
+      sparkGeo.attributes.color.needsUpdate = true;
+    }
+
+    // Update shooting stars
+    nextShootDelay -= dt;
+    if (nextShootDelay <= 0) {
+      spawnShootingStar();
+      nextShootDelay = 3.8 + Math.random() * 4.5;
+    }
+    for (let i = shootingStars.length - 1; i >= 0; i--) {
+      const s = shootingStars[i];
+      s.life += dt;
+      s.group.position.x += s.vx * dt;
+      s.group.position.y += s.vy * dt;
+      s.group.position.z += s.vz * dt;
+      const p = s.life / s.maxLife;
+      const alpha = p < 0.2 ? (p / 0.2) : Math.max(0, 1 - (p - 0.2) / 0.8);
+      s.lineMat.opacity = alpha * 0.92;
+      s.headMat.opacity = alpha;
+      if (s.life >= s.maxLife) {
+        scene.remove(s.group);
+        s.lineGeo.dispose();
+        s.lineMat.dispose();
+        s.headMat.dispose();
+        shootingStars.splice(i, 1);
+      }
+    }
+  }
+
   document.getElementById('soundBtn').addEventListener('click', () => {
     soundEnabled = !soundEnabled;
     document.getElementById('soundBtn').textContent = `Sound: ${soundEnabled ? 'On' : 'Off'}`;
@@ -2599,6 +3036,7 @@ button.danger:hover { background: rgba(165, 42, 56, 0.94); }
     wheelRotor.rotation.z += dt * 0.16;
     for (let i = 0; i < gondolas.length; i++) gondolas[i].rotation.z = -wheelRotor.rotation.z;
     starMat.opacity = 0.78 + Math.sin(elapsed * 1.5) * 0.12;
+    updateNewYearEffects(dt, elapsed);
 
     let playerSpeed = 0;
     if (skyVideoTex && rideVideo.readyState >= 2) {
