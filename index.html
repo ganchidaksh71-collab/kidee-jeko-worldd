@@ -379,25 +379,41 @@ button.danger:hover { background: rgba(165, 42, 56, 0.94); }
   pointer-events: none;
 }
 
-/* Mobile touch pad */
-#touchPad {
+/* Mobile 360° touch joystick cursor */
+#joystickZone {
   position: fixed;
-  left: 16px;
-  bottom: 16px;
+  left: 18px;
+  bottom: 72px;
+  width: 112px;
+  height: 112px;
   display: none;
-  grid-template-columns: repeat(3, 44px);
-  grid-template-rows: repeat(2, 44px);
-  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 224, 158, 0.14) 0%, rgba(28, 17, 34, 0.56) 72%);
+  border: 1.5px solid rgba(247, 216, 148, 0.45);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42), inset 0 0 18px rgba(247, 216, 148, 0.12);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
   z-index: 12;
 }
-#touchPad button {
-  padding: 0;
-  justify-content: center;
-  font-size: 15px;
-  border-radius: 12px;
+#joystickKnob {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #fff3d1, #e5b869 68%, #b97d32 100%);
+  border: 1.5px solid rgba(255, 248, 226, 0.85);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 0 14px rgba(247, 216, 148, 0.45);
+  transform: translate(0px, 0px);
+  transition: transform 0.12s ease-out;
+  pointer-events: none;
 }
-
-#touchPad button { touch-action: none; }
+#joystickZone.active #joystickKnob {
+  transition: none;
+}
 #mobileActions {
   position: fixed;
   right: 16px;
@@ -445,7 +461,7 @@ button.danger:hover { background: rgba(165, 42, 56, 0.94); }
   }
   #controls { display: none; }
   #zoneHint { display: none; }
-  #touchPad { display: grid; left: 14px; bottom: 72px; }
+  #joystickZone { display: flex; left: 16px; bottom: 72px; }
   #mobileActions { display: flex; right: 14px; bottom: 84px; }
   #prompt { bottom: 196px; max-width: 92vw; white-space: normal; font-size: 12px; padding: 10px 14px; }
   #rideHud { bottom: 72px; padding: 8px 10px; gap: 6px; }
@@ -530,13 +546,8 @@ button#lanternBtn:hover {
   <span id="zoneDesc">Walk together, visit the Memory House for wish lanterns, or ride the Ferris Wheel under the stars.</span>
 </div>
 
-<div id="touchPad">
-  <div></div>
-  <button data-key="KeyW" aria-label="Forward">▲</button>
-  <div></div>
-  <button data-key="KeyA" aria-label="Left">◀</button>
-  <button data-key="KeyS" aria-label="Backward">▼</button>
-  <button data-key="KeyD" aria-label="Right">▶</button>
+<div id="joystickZone" aria-label="Movement Joystick">
+  <div id="joystickKnob"></div>
 </div>
 
 <div id="mobileActions">
@@ -2160,8 +2171,20 @@ button#lanternBtn:hover {
      14. CONTROLS, COLLISIONS & WALL-AWARE CAMERA
   ========================================================= */
   const keys = {};
+  let joyX = 0, joyY = 0;
+  let joyPointerId = null;
+  function resetJoystick() {
+    joyX = 0;
+    joyY = 0;
+    joyPointerId = null;
+    const z = document.getElementById('joystickZone');
+    const k = document.getElementById('joystickKnob');
+    if (z) z.classList.remove('active');
+    if (k) k.style.transform = 'translate(0px, 0px)';
+  }
   function clearAllKeys() {
     for (const k in keys) keys[k] = false;
+    resetJoystick();
   }
   window.addEventListener('blur', clearAllKeys);
   document.addEventListener('visibilitychange', () => { if (document.hidden) clearAllKeys(); });
@@ -2407,25 +2430,54 @@ button#lanternBtn:hover {
     if (e.touches.length < 2) lastPinchDist = null;
   }, { passive: true });
 
-  document.querySelectorAll('#touchPad button[data-key]').forEach((btn) => {
-    const code = btn.getAttribute('data-key');
-    const down = (ev) => {
-      ev.preventDefault();
-      ev.stopPropagation();
-      try { if (ev.pointerId !== undefined) btn.setPointerCapture(ev.pointerId); } catch (err) {}
-      keys[code] = true;
-    };
-    const up = (ev) => {
-      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
-      keys[code] = false;
-    };
-    btn.addEventListener('pointerdown', down);
-    btn.addEventListener('pointerup', up);
-    btn.addEventListener('pointerleave', up);
-    btn.addEventListener('pointercancel', up);
-    btn.addEventListener('lostpointercapture', up);
-    btn.addEventListener('contextmenu', (ev) => ev.preventDefault());
+  const joyZone = document.getElementById('joystickZone');
+  const joyKnob = document.getElementById('joystickKnob');
+  const JOY_MAX_R = 34;
+
+  function updateJoystickFromEvent(ev) {
+    const rect = joyZone.getBoundingClientRect();
+    const cx = rect.left + rect.width * 0.5;
+    const cy = rect.top + rect.height * 0.5;
+    let dx = ev.clientX - cx;
+    let dy = ev.clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > JOY_MAX_R) {
+      dx = (dx / dist) * JOY_MAX_R;
+      dy = (dy / dist) * JOY_MAX_R;
+    }
+    joyKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+    const dead = 5;
+    if (dist < dead) {
+      joyX = 0;
+      joyY = 0;
+    } else {
+      joyX = dx / JOY_MAX_R;
+      joyY = -dy / JOY_MAX_R; // up on joystick = forward (+1)
+    }
+  }
+
+  joyZone.addEventListener('pointerdown', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    joyPointerId = ev.pointerId;
+    try { joyZone.setPointerCapture(ev.pointerId); } catch (err) {}
+    joyZone.classList.add('active');
+    updateJoystickFromEvent(ev);
   });
+  joyZone.addEventListener('pointermove', (ev) => {
+    if (joyPointerId === null || ev.pointerId !== joyPointerId) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    updateJoystickFromEvent(ev);
+  });
+  const endJoy = (ev) => {
+    if (joyPointerId !== null && ev && ev.pointerId !== undefined && ev.pointerId !== joyPointerId) return;
+    resetJoystick();
+  };
+  joyZone.addEventListener('pointerup', endJoy);
+  joyZone.addEventListener('pointercancel', endJoy);
+  joyZone.addEventListener('lostpointercapture', endJoy);
+  joyZone.addEventListener('contextmenu', (ev) => ev.preventDefault());
 
   function triggerInteraction() {
     if (modalOpen || managerOpen || isRiding) return;
@@ -3056,15 +3108,16 @@ button#lanternBtn:hover {
       return;
     }
     if (!modalOpen && !managerOpen) {
-      const forwardIn = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
-      const rightIn = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+      let forwardIn = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) + joyY;
+      let rightIn = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joyX;
+      const inputMag = Math.min(1, Math.hypot(forwardIn, rightIn));
       const prevPX = player.root.position.x;
       const prevPZ = player.root.position.z;
-      if (forwardIn !== 0 || rightIn !== 0) {
+      if (inputMag > 0.04) {
         const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
         const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
         const move = forward.multiplyScalar(forwardIn).add(right.multiplyScalar(rightIn)).normalize();
-        player.root.position.addScaledVector(move, dt * 6.4);
+        player.root.position.addScaledVector(move, dt * 6.4 * inputMag);
         player.root.rotation.y = lerpAngle(player.root.rotation.y, Math.atan2(move.x, move.z), Math.min(1, dt * 11));
       }
       if (keys.Space && onGround) { velocityY = 7.2; onGround = false; }
